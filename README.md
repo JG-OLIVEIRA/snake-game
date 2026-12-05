@@ -5,7 +5,8 @@ Jogo da cobrinha (Snake) clássico feito com **HTML, CSS e JavaScript puros**, q
 ## Funcionalidades
 
 - **Paleta de cores claras** em tons pastel.
-- **Recorde salvo** no navegador (`localStorage`), que continua lá depois de fechar a página.
+- **Recorde salvo** no navegador (`localStorage`), que continua lá depois de fechar a página. Cada combinação de modo e dificuldade tem o seu recorde.
+- **Três modos de jogo** e **três dificuldades**, escolhidos na tela inicial ou no fim de jogo (veja abaixo).
 - **Níveis com mais velocidade:** a cada 5 pontos você sobe de nível e a cobra fica mais rápida.
 - **Pausa** pelo teclado ou por toque. O jogo também pausa sozinho quando a aba perde o foco.
 - **Celular e tablet:** o tabuleiro se ajusta à largura da tela, e dá para jogar deslizando o dedo ou usando as setas na tela.
@@ -47,17 +48,35 @@ Em telas de toque:
 
 As setas na tela só aparecem em aparelhos com tela de toque.
 
+### Modos de jogo
+
+| Modo | Regra |
+| --- | --- |
+| Clássico | Bater na parede ou no próprio corpo termina o jogo. |
+| Sem paredes | A cobra sai por uma borda e entra pela borda oposta. Só bater no próprio corpo termina o jogo. |
+| Obstáculos | Como o clássico, mas a cada nível novo aparecem **3 blocos** no tabuleiro. Bater num bloco termina o jogo. Os blocos nunca surgem a menos de 4 casas da cabeça da cobra. |
+
+### Dificuldade
+
+| Dificuldade | Intervalo no nível 1 |
+| --- | --- |
+| Fácil | 180 ms |
+| Normal | 150 ms |
+| Difícil | 120 ms |
+
+O modo e a dificuldade só podem ser trocados antes de começar ou no fim de jogo. A escolha fica salva para a próxima visita.
+
 ### Pontuação e níveis
 
 - Cada comida vale **1 ponto**.
 - Nível = `1 + floor(pontos / 5)`.
-- O intervalo entre os passos começa em **150 ms** no nível 1, cai **12 ms** por nível e para em **60 ms**.
+- O intervalo entre os passos começa no valor da dificuldade (150 ms no normal), cai **12 ms** por nível e para em **60 ms**.
 
 ## Estrutura do projeto
 
 ```
 .
-├── index.html   # Placar, canvas 400×400, overlay de mensagens e setas de toque
+├── index.html   # Placar, canvas 400×400, overlay (mensagens e configurações) e setas de toque
 ├── style.css    # Tema claro da página
 ├── game.js      # Lógica do jogo (estados, loop, entrada e desenho)
 └── LICENSE
@@ -72,19 +91,31 @@ Os parâmetros ficam em constantes no topo do `game.js`:
 | `GRID_SIZE` | `20` | Células por lado do tabuleiro |
 | `CELL` | `20` | Tamanho de cada célula, em pixels |
 | `POINTS_PER_LEVEL` | `5` | Pontos para subir de nível |
-| `BASE_TICK_MS` | `150` | Intervalo entre passos no nível 1 (ms) |
 | `TICK_STEP_MS` | `12` | Redução do intervalo por nível (ms) |
 | `MIN_TICK_MS` | `60` | Intervalo mínimo (velocidade máxima) |
+| `OBSTACLES_PER_LEVEL` | `3` | Blocos novos a cada nível, no modo obstáculos |
+| `OBSTACLE_SAFE_DIST` | `4` | Distância mínima, em casas, entre a cabeça e um bloco novo |
 | `SWIPE_MIN_PX` | `24` | Distância mínima do dedo, em pixels, para contar como deslize |
 
-As cores do tabuleiro, da cobra e da comida ficam no objeto `COLORS`. As cores da página ficam no `style.css`. As notas de cada efeito sonoro ficam no objeto `SOUNDS`, no formato `[frequência em Hz, duração em ms, atraso em ms]`.
+O intervalo no nível 1 de cada dificuldade fica no objeto `DIFFICULTIES` (`baseTickMs`), e os nomes dos modos ficam em `MODES`.
 
-A preferência de som fica salva no `localStorage` com a chave `snakeMuted`.
+As cores do tabuleiro, da cobra, da comida e dos obstáculos ficam no objeto `COLORS`. As cores da página ficam no `style.css`. As notas de cada efeito sonoro ficam no objeto `SOUNDS`, no formato `[frequência em Hz, duração em ms, atraso em ms]`.
 
-Para zerar o recorde, rode no console do navegador:
+Dados salvos no `localStorage`:
+
+| Chave | Conteúdo |
+| --- | --- |
+| `snakeHighScore` | Recorde do modo clássico na dificuldade normal |
+| `snakeHighScore:<modo>:<dificuldade>` | Recorde das outras combinações (ex.: `snakeHighScore:wrap:hard`) |
+| `snakeSettings` | Modo e dificuldade escolhidos |
+| `snakeMuted` | Preferência de som |
+
+Para zerar todos os recordes, rode no console do navegador:
 
 ```js
-localStorage.removeItem('snakeHighScore');
+Object.keys(localStorage)
+  .filter((key) => key.startsWith('snakeHighScore'))
+  .forEach((key) => localStorage.removeItem(key));
 ```
 
 ## Licença

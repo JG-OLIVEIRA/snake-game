@@ -84,6 +84,7 @@ canvas {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  padding: 12px;
   background: rgba(255, 255, 255, 0.82);
   text-align: center;
 }
@@ -121,6 +122,67 @@ kbd {
   background: #ffffff;
   border: 1px solid #d9d5c9;
   border-radius: 4px;
+}
+
+/* ---- Modo e dificuldade ---- */
+.mode-label {
+  margin: -8px 0 0;
+  font-size: 0.85rem;
+  color: #7c8782;
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.settings.hidden {
+  display: none;
+}
+
+.setting-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.setting-title {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #7c8782;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.options button {
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: #3d4a45;
+  background: #ffffff;
+  border: 1px solid #d9d5c9;
+  border-radius: 999px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.options button:hover {
+  border-color: #8fd3b6;
+}
+
+.options button[aria-pressed="true"] {
+  color: #ffffff;
+  background: #4fae8a;
+  border-color: #4fae8a;
 }
 
 /* ---- Botão de som ---- */
@@ -248,5 +310,18 @@ kbd {
 
   .help {
     text-align: center;
+  }
+
+  .overlay-title {
+    font-size: 1.3rem;
+  }
+
+  .overlay-text {
+    font-size: 0.85rem;
+  }
+
+  .options button {
+    padding: 5px 10px;
+    font-size: 0.8rem;
   }
 }

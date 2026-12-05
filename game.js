@@ -4,12 +4,29 @@
 const GRID_SIZE = 20;            // células por lado
 const CELL = 20;                 // pixels por célula
 const POINTS_PER_LEVEL = 5;      // comidas para subir de nível
-const BASE_TICK_MS = 150;        // intervalo no nível 1
 const TICK_STEP_MS = 12;         // redução por nível
 const MIN_TICK_MS = 60;          // limite de velocidade
-const HIGH_SCORE_KEY = 'snakeHighScore';
+const OBSTACLES_PER_LEVEL = 3;   // blocos novos a cada nível (modo obstáculos)
+const OBSTACLE_SAFE_DIST = 4;    // distância mínima (Manhattan) entre a cabeça e um bloco novo
 const SWIPE_MIN_PX = 24;         // deslocamento mínimo para contar como swipe
+const HIGH_SCORE_KEY = 'snakeHighScore';
 const MUTED_KEY = 'snakeMuted';
+const SETTINGS_KEY = 'snakeSettings';
+
+const MODES = {
+  classic: 'Clássico',
+  wrap: 'Sem paredes',
+  obstacles: 'Obstáculos',
+};
+
+// Intervalo entre passos no nível 1, por dificuldade.
+const DIFFICULTIES = {
+  easy: { label: 'Fácil', baseTickMs: 180 },
+  normal: { label: 'Normal', baseTickMs: 150 },
+  hard: { label: 'Difícil', baseTickMs: 120 },
+};
+
+const DEFAULT_SETTINGS = { mode: 'classic', difficulty: 'normal' };
 
 // Efeitos sonoros: cada nota é [frequência Hz, duração ms, atraso ms].
 const SOUNDS = {
@@ -24,6 +41,7 @@ const COLORS = {
   snakeBody: '#8fd3b6',
   snakeHead: '#4fae8a',
   food: '#ff8a7a',
+  obstacle: '#bdb7aa',
 };
 
 const DIRECTIONS = {
@@ -52,23 +70,35 @@ const overlayTextEl = document.getElementById('overlay-text');
 const boardEl = document.querySelector('.board');
 const touchControlsEl = document.querySelector('.touch-controls');
 const muteBtn = document.getElementById('mute');
+const settingsEl = document.getElementById('settings');
+const modeLabelEl = document.getElementById('mode-label');
 
 // ---- Estado ----
 let snake;
 let direction;
 let nextDirections;
 let food;
+let obstacles = [];
 let score;
 let level;
+let settings = loadSettings();
 let highScore = loadHighScore();
 let state = 'ready'; // 'ready' | 'running' | 'paused' | 'over'
 let timerId = null;
 let muted = loadMuted();
 let audioCtx = null;
 
+// Cada combinação de modo e dificuldade tem o seu recorde. Clássico + normal
+// usa a chave antiga, para não perder o recorde de antes dos modos existirem.
+function highScoreKey() {
+  const { mode, difficulty } = settings;
+  if (mode === DEFAULT_SETTINGS.mode && difficulty === DEFAULT_SETTINGS.difficulty) return HIGH_SCORE_KEY;
+  return `${HIGH_SCORE_KEY}:${mode}:${difficulty}`;
+}
+
 function loadHighScore() {
   try {
-    return Number(localStorage.getItem(HIGH_SCORE_KEY)) || 0;
+    return Number(localStorage.getItem(highScoreKey())) || 0;
   } catch {
     return 0;
   }
@@ -76,10 +106,40 @@ function loadHighScore() {
 
 function saveHighScore() {
   try {
-    localStorage.setItem(HIGH_SCORE_KEY, String(highScore));
+    localStorage.setItem(highScoreKey(), String(highScore));
   } catch {
     // localStorage indisponível: o recorde vale só para esta sessão.
   }
+}
+
+function loadSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {};
+    return {
+      mode: Object.hasOwn(MODES, saved.mode) ? saved.mode : DEFAULT_SETTINGS.mode,
+      difficulty: Object.hasOwn(DIFFICULTIES, saved.difficulty) ? saved.difficulty : DEFAULT_SETTINGS.difficulty,
+    };
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+function saveSettings() {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // localStorage indisponível: a configuração vale só para esta sessão.
+  }
+}
+
+// Só muda entre partidas; o recorde exibido passa a ser o da nova combinação.
+function changeSetting(key, value) {
+  if (state !== 'ready' && state !== 'over') return;
+  settings[key] = value;
+  saveSettings();
+  highScore = loadHighScore();
+  updateScoreboard();
+  updateSettingsUI();
 }
 
 function loadMuted() {
@@ -144,7 +204,8 @@ function toggleMute() {
 }
 
 function tickDelay() {
-  return Math.max(MIN_TICK_MS, BASE_TICK_MS - (level - 1) * TICK_STEP_MS);
+  const baseTickMs = DIFFICULTIES[settings.difficulty].baseTickMs;
+  return Math.max(MIN_TICK_MS, baseTickMs - (level - 1) * TICK_STEP_MS);
 }
 
 function reset() {
@@ -159,20 +220,37 @@ function reset() {
   score = 0;
   level = 1;
   boardEl.classList.remove('level-up', 'shake');
+  obstacles = [];
+  food = null;
   food = randomFreeCell();
   updateScoreboard();
   draw();
 }
 
-function randomFreeCell() {
-  const occupied = new Set(snake.map((p) => `${p.x},${p.y}`));
+const samePos = (a, b) => a.x === b.x && a.y === b.y;
+
+// Célula aleatória sem cobra, obstáculo ou comida que passe no filtro, ou null se não houver.
+function randomFreeCell(filter = () => true) {
+  const taken = food ? [...snake, ...obstacles, food] : [...snake, ...obstacles];
+  const occupied = new Set(taken.map((p) => `${p.x},${p.y}`));
   const free = [];
   for (let y = 0; y < GRID_SIZE; y++) {
     for (let x = 0; x < GRID_SIZE; x++) {
-      if (!occupied.has(`${x},${y}`)) free.push({ x, y });
+      if (!occupied.has(`${x},${y}`) && filter({ x, y })) free.push({ x, y });
     }
   }
   return free.length ? free[Math.floor(Math.random() * free.length)] : null;
+}
+
+// Coloca blocos novos longe da cabeça, para não surgirem bem na frente da cobra.
+function addObstacles(count) {
+  const head = snake[0];
+  const farFromHead = (c) => Math.abs(c.x - head.x) + Math.abs(c.y - head.y) >= OBSTACLE_SAFE_DIST;
+  for (let i = 0; i < count; i++) {
+    const cell = randomFreeCell(farFromHead);
+    if (!cell) break;
+    obstacles.push(cell);
+  }
 }
 
 // ---- Loop ----
@@ -188,14 +266,20 @@ function tick() {
 
   const head = snake[0];
   const newHead = { x: head.x + direction.x, y: head.y + direction.y };
-  const eating = food && newHead.x === food.x && newHead.y === food.y;
+  if (settings.mode === 'wrap') {
+    // Sem paredes: sai de um lado e entra pelo outro.
+    newHead.x = (newHead.x + GRID_SIZE) % GRID_SIZE;
+    newHead.y = (newHead.y + GRID_SIZE) % GRID_SIZE;
+  }
+  const eating = food && samePos(newHead, food);
 
   // A cauda sai do lugar neste tick, a menos que a cobra coma.
   const body = eating ? snake : snake.slice(0, -1);
   const hitWall = newHead.x < 0 || newHead.y < 0 || newHead.x >= GRID_SIZE || newHead.y >= GRID_SIZE;
-  const hitSelf = body.some((p) => p.x === newHead.x && p.y === newHead.y);
+  const hitSelf = body.some((p) => samePos(p, newHead));
+  const hitObstacle = obstacles.some((p) => samePos(p, newHead));
 
-  if (hitWall || hitSelf) {
+  if (hitWall || hitSelf || hitObstacle) {
     gameOver();
     return;
   }
@@ -217,6 +301,7 @@ function tick() {
     }
     flash(scoreEl, 'bump');
     if (level > previousLevel) {
+      if (settings.mode === 'obstacles') addObstacles(OBSTACLES_PER_LEVEL);
       sfx('levelUp');
       flash(boardEl, 'level-up');
     } else {
@@ -262,7 +347,11 @@ function endGame(title) {
   state = 'over';
   clearTimeout(timerId);
   saveHighScore();
-  showOverlay(title, `Pontos: ${score}  ·  Recorde: ${highScore}\nToque ou pressione Espaço ou Enter para jogar de novo`);
+  showOverlay(
+    title,
+    `Pontos: ${score}  ·  Recorde: ${highScore}\nToque ou pressione Espaço ou Enter para jogar de novo`,
+    { showSettings: true },
+  );
 }
 
 // ---- Entrada ----
@@ -289,6 +378,8 @@ document.addEventListener('keydown', (event) => {
   }
 
   if (event.code === 'Space' || event.code === 'Enter' || event.code === 'NumpadEnter') {
+    // Com o foco num botão de configuração, Espaço/Enter escolhem a opção.
+    if (event.target.closest?.('#settings button')) return;
     event.preventDefault();
     if (event.code === 'Space') primaryAction();
     else if (state === 'ready' || state === 'over') start();
@@ -304,6 +395,14 @@ muteBtn.addEventListener('click', () => {
   muteBtn.blur(); // Evita que o Espaço acione o botão em vez do jogo.
 });
 
+settingsEl.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-setting]');
+  if (!button) return;
+  changeSetting(button.dataset.setting, button.dataset.value);
+  // Depois de um clique (detail > 0), tira o foco para o Espaço voltar ao jogo.
+  if (event.detail) button.blur();
+});
+
 // Pausa automaticamente se a aba perder o foco.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && state === 'running') togglePause();
@@ -313,7 +412,9 @@ document.addEventListener('visibilitychange', () => {
 let swipeStart = null;
 
 boardEl.addEventListener('pointerdown', (event) => {
-  if (!event.isPrimary) return;
+  // A área de configurações cuida do próprio clique; capturar o ponteiro aqui
+  // desviaria o clique dos botões para o tabuleiro.
+  if (!event.isPrimary || event.target.closest('#settings')) return;
   swipeStart = { x: event.clientX, y: event.clientY };
   boardEl.setPointerCapture(event.pointerId);
 });
@@ -359,6 +460,14 @@ function updateMuteButton() {
   muteBtn.setAttribute('aria-label', muted ? 'Ligar som' : 'Desligar som');
 }
 
+function updateSettingsUI() {
+  for (const button of settingsEl.querySelectorAll('button[data-setting]')) {
+    const selected = settings[button.dataset.setting] === button.dataset.value;
+    button.setAttribute('aria-pressed', String(selected));
+  }
+  modeLabelEl.textContent = `${MODES[settings.mode]} · ${DIFFICULTIES[settings.difficulty].label}`;
+}
+
 // Reinicia uma animação CSS mesmo que a classe já esteja aplicada.
 function flash(el, className) {
   el.classList.remove(className);
@@ -366,9 +475,10 @@ function flash(el, className) {
   el.classList.add(className);
 }
 
-function showOverlay(title, text) {
+function showOverlay(title, text, { showSettings = false } = {}) {
   overlayTitleEl.textContent = title;
   overlayTextEl.textContent = text;
+  settingsEl.classList.toggle('hidden', !showSettings);
   overlayEl.classList.remove('hidden');
 }
 
@@ -397,9 +507,11 @@ function draw() {
     ctx.stroke();
   }
 
+  obstacles.forEach((p) => drawCell(p, COLORS.obstacle, 1));
   if (food) drawCell(food, COLORS.food, 3);
   snake.forEach((p, i) => drawCell(p, i === 0 ? COLORS.snakeHead : COLORS.snakeBody, 1));
 }
 
 updateMuteButton();
+updateSettingsUI();
 reset();

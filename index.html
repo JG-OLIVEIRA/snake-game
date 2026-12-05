@@ -16,12 +16,31 @@
       <div class="stat"><span class="label">Nível</span><span id="level" class="value">1</span></div>
       <button id="mute" class="mute" type="button" aria-pressed="false" aria-label="Desligar som">🔊</button>
     </div>
+    <p id="mode-label" class="mode-label">Clássico · Normal</p>
 
     <div class="board">
       <canvas id="canvas" width="400" height="400" aria-label="Tabuleiro do jogo"></canvas>
       <div id="overlay" class="overlay">
         <p id="overlay-title" class="overlay-title">Jogo da Cobrinha</p>
         <p id="overlay-text" class="overlay-text">Toque ou pressione Espaço para começar</p>
+        <div id="settings" class="settings">
+          <div class="setting-group" role="group" aria-labelledby="mode-title">
+            <span id="mode-title" class="setting-title">Modo</span>
+            <div class="options">
+              <button type="button" data-setting="mode" data-value="classic">Clássico</button>
+              <button type="button" data-setting="mode" data-value="wrap">Sem paredes</button>
+              <button type="button" data-setting="mode" data-value="obstacles">Obstáculos</button>
+            </div>
+          </div>
+          <div class="setting-group" role="group" aria-labelledby="difficulty-title">
+            <span id="difficulty-title" class="setting-title">Dificuldade</span>
+            <div class="options">
+              <button type="button" data-setting="difficulty" data-value="easy">Fácil</button>
+              <button type="button" data-setting="difficulty" data-value="normal">Normal</button>
+              <button type="button" data-setting="difficulty" data-value="hard">Difícil</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
