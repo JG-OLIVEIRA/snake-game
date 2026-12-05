@@ -4,7 +4,7 @@ Jogo da cobrinha (Snake) clássico feito com **HTML, CSS e JavaScript puros**, q
 
 ## Funcionalidades
 
-- **Paleta de cores claras** em tons pastel.
+- **Paleta clara de guia de campo:** papel sobre fundo verde-folha, e uma cobra-coral (anéis vermelho, preto e creme) como única cor forte. A comida é um ovo, e os obstáculos são seixos.
 - **Recorde salvo** no navegador (`localStorage`), que continua lá depois de fechar a página. Cada combinação de modo e dificuldade tem o seu recorde.
 - **Três modos de jogo** e **três dificuldades**, escolhidos na tela inicial ou no fim de jogo (veja abaixo).
 - **Níveis com mais velocidade:** a cada 5 pontos você sobe de nível e a cobra fica mais rápida.
@@ -12,7 +12,7 @@ Jogo da cobrinha (Snake) clássico feito com **HTML, CSS e JavaScript puros**, q
 - **Celular e tablet:** o tabuleiro se ajusta à largura da tela, e dá para jogar deslizando o dedo ou usando as setas na tela.
 - **Controles responsivos:** os comandos entram numa fila, então toques rápidos não se perdem e não dá para virar 180° de uma vez.
 - **Vitória:** se a cobra ocupar o tabuleiro inteiro, você vence.
-- **Efeitos sonoros** gerados no próprio navegador (Web Audio, sem arquivos de áudio) ao comer, subir de nível, perder e vencer. Dá para silenciar com a tecla `M` ou com o botão 🔊, e a escolha fica salva.
+- **Efeitos sonoros** gerados no próprio navegador (Web Audio, sem arquivos de áudio) ao comer, subir de nível, perder e vencer. Dá para silenciar com a tecla `M` ou com o botão **Som** (riscado quando desligado), e a escolha fica salva.
 - **Feedback visual:** o placar pulsa ao comer, a borda do tabuleiro brilha ao subir de nível e o tabuleiro treme no fim de jogo. As animações são desligadas se o sistema estiver configurado para reduzir movimento.
 
 ## Como jogar
@@ -99,7 +99,7 @@ Os parâmetros ficam em constantes no topo do `game.js`:
 
 O intervalo no nível 1 de cada dificuldade fica no objeto `DIFFICULTIES` (`baseTickMs`), e os nomes dos modos ficam em `MODES`.
 
-As cores do tabuleiro, da cobra, da comida e dos obstáculos ficam no objeto `COLORS`. As cores da página ficam no `style.css`. As notas de cada efeito sonoro ficam no objeto `SOUNDS`, no formato `[frequência em Hz, duração em ms, atraso em ms]`.
+As cores do tabuleiro, da cobra, da comida e dos obstáculos ficam no objeto `COLORS`, e a sequência de anéis da cobra fica em `BANDS`. As cores da página ficam no `style.css`. As notas de cada efeito sonoro ficam no objeto `SOUNDS`, no formato `[frequência em Hz, duração em ms, atraso em ms]`.
 
 Dados salvos no `localStorage`:
 

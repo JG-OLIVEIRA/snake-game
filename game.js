@@ -36,13 +36,19 @@ const SOUNDS = {
   win: [[523, 120, 0], [659, 120, 120], [784, 120, 240], [1047, 320, 360]],
 };
 
+// Cores do tabuleiro; as da página ficam em style.css (mesmos nomes).
 const COLORS = {
-  grid: '#f1efe8',
-  snakeBody: '#8fd3b6',
-  snakeHead: '#4fae8a',
-  food: '#ff8a7a',
-  obstacle: '#bdb7aa',
+  grid: '#cdd6c4',     // pontos nas interseções
+  coral: '#d8432f',    // anel vermelho
+  tinta: '#23352b',    // anel preto e cabeça
+  anel: '#f2df9b',     // anel claro
+  food: '#4c9c93',     // ovo
+  foodSpot: '#e4f1ee',
+  obstacle: '#8e9784', // seixo
 };
+
+// Anéis da cobra-coral, contados a partir do pescoço: o padrão anda junto com o corpo.
+const BANDS = [COLORS.coral, COLORS.coral, COLORS.coral, COLORS.tinta, COLORS.anel, COLORS.tinta];
 
 const DIRECTIONS = {
   up: { x: 0, y: -1 },
@@ -349,7 +355,7 @@ function endGame(title) {
   saveHighScore();
   showOverlay(
     title,
-    `Pontos: ${score}  ·  Recorde: ${highScore}\nToque ou pressione Espaço ou Enter para jogar de novo`,
+    `${score} pontos, recorde ${highScore}\nToque ou pressione Espaço ou Enter para jogar de novo`,
     { showSettings: true },
   );
 }
@@ -455,9 +461,8 @@ function updateScoreboard() {
 }
 
 function updateMuteButton() {
-  muteBtn.textContent = muted ? '🔇' : '🔊';
-  muteBtn.setAttribute('aria-pressed', String(muted));
-  muteBtn.setAttribute('aria-label', muted ? 'Ligar som' : 'Desligar som');
+  // Botão de alternância: "pressionado" quer dizer som ligado.
+  muteBtn.setAttribute('aria-pressed', String(!muted));
 }
 
 function updateSettingsUI() {
@@ -465,7 +470,7 @@ function updateSettingsUI() {
     const selected = settings[button.dataset.setting] === button.dataset.value;
     button.setAttribute('aria-pressed', String(selected));
   }
-  modeLabelEl.textContent = `${MODES[settings.mode]} · ${DIFFICULTIES[settings.difficulty].label}`;
+  modeLabelEl.textContent = `${MODES[settings.mode]}, dificuldade ${DIFFICULTIES[settings.difficulty].label.toLowerCase()}`;
 }
 
 // Reinicia uma animação CSS mesmo que a classe já esteja aplicada.
@@ -486,30 +491,86 @@ function hideOverlay() {
   overlayEl.classList.add('hidden');
 }
 
-function drawCell(p, color, inset) {
+function roundCell(x, y, w, h, r, color) {
   ctx.fillStyle = color;
   ctx.beginPath();
-  ctx.roundRect(p.x * CELL + inset, p.y * CELL + inset, CELL - inset * 2, CELL - inset * 2, 5);
+  ctx.roundRect(x, y, w, h, r);
   ctx.fill();
+}
+
+// Passo de `from` até `to` (−1, 0 ou 1 por eixo), considerando a volta da borda no modo sem paredes.
+function stepBetween(from, to) {
+  const norm = (d) => (Math.abs(d) > 1 ? -Math.sign(d) : d);
+  return { x: norm(to.x - from.x), y: norm(to.y - from.y) };
+}
+
+function drawSnake() {
+  const last = snake.length - 1;
+  // Da cauda para a cabeça, para a cabeça ficar por cima.
+  for (let i = last; i >= 0; i--) {
+    const p = snake[i];
+    const color = i === 0 ? COLORS.tinta : i === 1 ? COLORS.anel : BANDS[(i - 2) % BANDS.length];
+    // A cauda afina nos três últimos segmentos.
+    const taper = Math.max(0, 3 - (last - i));
+    const inset = 2 + (i > 0 ? taper * 1.5 : 0);
+    const x = p.x * CELL;
+    const y = p.y * CELL;
+    roundCell(x + inset, y + inset, CELL - inset * 2, CELL - inset * 2, i === 0 ? 8 : 6, color);
+
+    // Liga o segmento ao da frente, para o corpo ser contínuo.
+    if (i > 0) {
+      const d = stepBetween(p, snake[i - 1]);
+      const half = CELL / 2;
+      const w = d.x ? half + inset : CELL - inset * 2;
+      const h = d.y ? half + inset : CELL - inset * 2;
+      const cx = d.x > 0 ? x + half : d.x < 0 ? x - inset : x + inset;
+      const cy = d.y > 0 ? y + half : d.y < 0 ? y - inset : y + inset;
+      roundCell(cx, cy, w, h, 0, color);
+    }
+  }
+
+  // Olhos, virados para onde a cabeça aponta.
+  const head = snake[0];
+  const facing = snake.length > 1 ? stepBetween(snake[1], head) : direction;
+  const cx = head.x * CELL + CELL / 2;
+  const cy = head.y * CELL + CELL / 2;
+  ctx.fillStyle = COLORS.anel;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.arc(cx + facing.x * 3 + facing.y * side * 4, cy + facing.y * 3 + facing.x * side * 4, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawFood() {
+  const cx = food.x * CELL + CELL / 2;
+  const cy = food.y * CELL + CELL / 2 + 1;
+  ctx.fillStyle = COLORS.food;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, 6, 7.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = COLORS.foodSpot;
+  for (const [sx, sy, r] of [[-2, -2, 1.2], [2.5, 1.5, 0.9]]) {
+    ctx.beginPath();
+    ctx.arc(cx + sx, cy + sy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  ctx.strokeStyle = COLORS.grid;
-  ctx.lineWidth = 1;
-  for (let i = 1; i < GRID_SIZE; i++) {
-    ctx.beginPath();
-    ctx.moveTo(i * CELL + 0.5, 0);
-    ctx.lineTo(i * CELL + 0.5, canvas.height);
-    ctx.moveTo(0, i * CELL + 0.5);
-    ctx.lineTo(canvas.width, i * CELL + 0.5);
-    ctx.stroke();
+  // Grade como pontos nas interseções, feito o papel de uma prancha.
+  ctx.fillStyle = COLORS.grid;
+  for (let gx = 1; gx < GRID_SIZE; gx++) {
+    for (let gy = 1; gy < GRID_SIZE; gy++) {
+      ctx.fillRect(gx * CELL - 1, gy * CELL - 1, 2, 2);
+    }
   }
 
-  obstacles.forEach((p) => drawCell(p, COLORS.obstacle, 1));
-  if (food) drawCell(food, COLORS.food, 3);
-  snake.forEach((p, i) => drawCell(p, i === 0 ? COLORS.snakeHead : COLORS.snakeBody, 1));
+  obstacles.forEach((p) => roundCell(p.x * CELL + 2, p.y * CELL + 3, CELL - 4, CELL - 5, [7, 5, 8, 4], COLORS.obstacle));
+  if (food) drawFood();
+  drawSnake();
 }
 
 updateMuteButton();

@@ -8,20 +8,18 @@
 </head>
 <body>
   <main class="game">
-    <h1>🐍 Jogo da Cobrinha</h1>
-
-    <div class="scoreboard">
-      <div class="stat"><span class="label">Pontos</span><span id="score" class="value">0</span></div>
-      <div class="stat"><span class="label">Recorde</span><span id="high-score" class="value">0</span></div>
-      <div class="stat"><span class="label">Nível</span><span id="level" class="value">1</span></div>
-      <button id="mute" class="mute" type="button" aria-pressed="false" aria-label="Desligar som">🔊</button>
-    </div>
-    <p id="mode-label" class="mode-label">Clássico · Normal</p>
+    <header class="masthead">
+      <div>
+        <h1>Jogo da Cobrinha</h1>
+        <p class="binomial"><i>Micrurus ludus</i>, a cobra-coral de estimação</p>
+      </div>
+      <button id="mute" class="mute" type="button" aria-pressed="true">Som</button>
+    </header>
 
     <div class="board">
       <canvas id="canvas" width="400" height="400" aria-label="Tabuleiro do jogo"></canvas>
       <div id="overlay" class="overlay">
-        <p id="overlay-title" class="overlay-title">Jogo da Cobrinha</p>
+        <p id="overlay-title" class="overlay-title">Nova partida</p>
         <p id="overlay-text" class="overlay-text">Toque ou pressione Espaço para começar</p>
         <div id="settings" class="settings">
           <div class="setting-group" role="group" aria-labelledby="mode-title">
@@ -44,6 +42,15 @@
       </div>
     </div>
 
+    <section class="specimen" aria-label="Placar">
+      <dl class="scoreboard">
+        <div class="stat"><dt>Pontos</dt><dd id="score" class="value">0</dd></div>
+        <div class="stat"><dt>Recorde</dt><dd id="high-score" class="value">0</dd></div>
+        <div class="stat"><dt>Nível</dt><dd id="level" class="value">1</dd></div>
+      </dl>
+      <p id="mode-label" class="mode-label">Clássico, dificuldade normal</p>
+    </section>
+
     <div class="touch-controls" aria-label="Controles de toque">
       <button type="button" class="pad-up" data-dir="up" tabindex="-1" aria-label="Para cima">▲</button>
       <button type="button" class="pad-left" data-dir="left" tabindex="-1" aria-label="Para a esquerda">◀</button>
@@ -52,14 +59,15 @@
       <button type="button" class="pad-down" data-dir="down" tabindex="-1" aria-label="Para baixo">▼</button>
     </div>
 
-    <p class="help help-keys">
-      <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> ou <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> para mover ·
-      <kbd>Espaço</kbd> ou <kbd>P</kbd> para pausar ·
-      <kbd>M</kbd> para o som
-    </p>
-    <p class="help help-touch">
-      Deslize no tabuleiro ou use as setas na tela · toque no tabuleiro para pausar
-    </p>
+    <ul class="help help-keys">
+      <li><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> ou <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> movem a cobra</li>
+      <li><kbd>Espaço</kbd> ou <kbd>P</kbd> pausa</li>
+      <li><kbd>M</kbd> liga e desliga o som</li>
+    </ul>
+    <ul class="help help-touch">
+      <li>Deslize no tabuleiro ou use as setas</li>
+      <li>Toque no tabuleiro para pausar</li>
+    </ul>
   </main>
 
   <script src="game.js"></script>
