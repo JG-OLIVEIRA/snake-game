@@ -123,6 +123,59 @@ kbd {
   border-radius: 4px;
 }
 
+/* ---- Botão de som ---- */
+.mute {
+  align-self: center;
+  width: 44px;
+  height: 44px;
+  font-size: 1.2rem;
+  background: #ffffff;
+  border: 1px solid #e3e0d6;
+  border-radius: 10px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mute:hover {
+  background: #f6f4ee;
+}
+
+/* ---- Feedback visual ---- */
+#score.bump {
+  animation: bump 150ms ease-out;
+}
+
+.board.level-up {
+  animation: level-up 600ms ease-out;
+}
+
+/* Vem depois de .level-up para prevalecer se as duas classes estiverem aplicadas. */
+.board.shake {
+  animation: shake 400ms ease-in-out;
+}
+
+@keyframes bump {
+  50% { transform: scale(1.3); }
+}
+
+@keyframes level-up {
+  0% { box-shadow: 0 0 0 5px rgba(79, 174, 138, 0.6), 0 4px 16px rgba(61, 74, 69, 0.08); }
+  100% { box-shadow: 0 0 0 0 rgba(79, 174, 138, 0), 0 4px 16px rgba(61, 74, 69, 0.08); }
+}
+
+@keyframes shake {
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #score.bump,
+  .board.level-up,
+  .board.shake {
+    animation: none;
+  }
+}
+
 /* ---- Controles de toque ---- */
 .touch-controls {
   display: none;

@@ -11,6 +11,8 @@ Jogo da cobrinha (Snake) clássico feito com **HTML, CSS e JavaScript puros**, q
 - **Celular e tablet:** o tabuleiro se ajusta à largura da tela, e dá para jogar deslizando o dedo ou usando as setas na tela.
 - **Controles responsivos:** os comandos entram numa fila, então toques rápidos não se perdem e não dá para virar 180° de uma vez.
 - **Vitória:** se a cobra ocupar o tabuleiro inteiro, você vence.
+- **Efeitos sonoros** gerados no próprio navegador (Web Audio, sem arquivos de áudio) ao comer, subir de nível, perder e vencer. Dá para silenciar com a tecla `M` ou com o botão 🔊, e a escolha fica salva.
+- **Feedback visual:** o placar pulsa ao comer, a borda do tabuleiro brilha ao subir de nível e o tabuleiro treme no fim de jogo. As animações são desligadas se o sistema estiver configurado para reduzir movimento.
 
 ## Como jogar
 
@@ -32,6 +34,7 @@ Depois acesse <http://localhost:8000>.
 | `Espaço` | Começar / pausar / continuar |
 | `P` | Pausar / continuar |
 | `Enter` | Começar ou jogar de novo |
+| `M` | Ligar / desligar o som |
 
 Em telas de toque:
 
@@ -74,7 +77,9 @@ Os parâmetros ficam em constantes no topo do `game.js`:
 | `MIN_TICK_MS` | `60` | Intervalo mínimo (velocidade máxima) |
 | `SWIPE_MIN_PX` | `24` | Distância mínima do dedo, em pixels, para contar como deslize |
 
-As cores do tabuleiro, da cobra e da comida ficam no objeto `COLORS`. As cores da página ficam no `style.css`.
+As cores do tabuleiro, da cobra e da comida ficam no objeto `COLORS`. As cores da página ficam no `style.css`. As notas de cada efeito sonoro ficam no objeto `SOUNDS`, no formato `[frequência em Hz, duração em ms, atraso em ms]`.
+
+A preferência de som fica salva no `localStorage` com a chave `snakeMuted`.
 
 Para zerar o recorde, rode no console do navegador:
 

@@ -9,6 +9,15 @@ const TICK_STEP_MS = 12;         // redução por nível
 const MIN_TICK_MS = 60;          // limite de velocidade
 const HIGH_SCORE_KEY = 'snakeHighScore';
 const SWIPE_MIN_PX = 24;         // deslocamento mínimo para contar como swipe
+const MUTED_KEY = 'snakeMuted';
+
+// Efeitos sonoros: cada nota é [frequência Hz, duração ms, atraso ms].
+const SOUNDS = {
+  eat: [[880, 70, 0]],
+  levelUp: [[523, 90, 0], [659, 90, 90], [784, 160, 180]],
+  gameOver: [[392, 160, 0], [262, 280, 160]],
+  win: [[523, 120, 0], [659, 120, 120], [784, 120, 240], [1047, 320, 360]],
+};
 
 const COLORS = {
   grid: '#f1efe8',
@@ -42,6 +51,7 @@ const overlayTitleEl = document.getElementById('overlay-title');
 const overlayTextEl = document.getElementById('overlay-text');
 const boardEl = document.querySelector('.board');
 const touchControlsEl = document.querySelector('.touch-controls');
+const muteBtn = document.getElementById('mute');
 
 // ---- Estado ----
 let snake;
@@ -53,6 +63,8 @@ let level;
 let highScore = loadHighScore();
 let state = 'ready'; // 'ready' | 'running' | 'paused' | 'over'
 let timerId = null;
+let muted = loadMuted();
+let audioCtx = null;
 
 function loadHighScore() {
   try {
@@ -70,6 +82,67 @@ function saveHighScore() {
   }
 }
 
+function loadMuted() {
+  try {
+    return localStorage.getItem(MUTED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function saveMuted() {
+  try {
+    localStorage.setItem(MUTED_KEY, muted ? '1' : '0');
+  } catch {
+    // localStorage indisponível: a preferência vale só para esta sessão.
+  }
+}
+
+// ---- Áudio ----
+// O AudioContext só pode nascer depois de uma ação do usuário (política de autoplay).
+function ensureAudio() {
+  try {
+    if (!audioCtx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) audioCtx = new AudioCtx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  } catch {
+    audioCtx = null; // Sem áudio: o jogo segue mudo.
+  }
+}
+
+function playTone(freq, durationMs, type = 'square', when = 0) {
+  const start = audioCtx.currentTime + when;
+  const end = start + durationMs / 1000;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.08, start);
+  gain.gain.exponentialRampToValueAtTime(0.0001, end);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(start);
+  osc.stop(end);
+}
+
+function sfx(name) {
+  if (muted || !audioCtx) return;
+  try {
+    for (const [freq, durationMs, delayMs] of SOUNDS[name]) {
+      playTone(freq, durationMs, 'square', delayMs / 1000);
+    }
+  } catch {
+    // Falha de áudio não pode interromper o jogo.
+  }
+}
+
+function toggleMute() {
+  muted = !muted;
+  saveMuted();
+  updateMuteButton();
+}
+
 function tickDelay() {
   return Math.max(MIN_TICK_MS, BASE_TICK_MS - (level - 1) * TICK_STEP_MS);
 }
@@ -85,6 +158,7 @@ function reset() {
   nextDirections = [];
   score = 0;
   level = 1;
+  boardEl.classList.remove('level-up', 'shake');
   food = randomFreeCell();
   updateScoreboard();
   draw();
@@ -128,6 +202,7 @@ function tick() {
 
   snake.unshift(newHead);
   if (eating) {
+    const previousLevel = level;
     score++;
     level = 1 + Math.floor(score / POINTS_PER_LEVEL);
     if (score > highScore) highScore = score;
@@ -136,8 +211,16 @@ function tick() {
     if (!food) {
       // Tabuleiro cheio: vitória.
       draw();
+      sfx('win');
       endGame('Você venceu! 🎉');
       return;
+    }
+    flash(scoreEl, 'bump');
+    if (level > previousLevel) {
+      sfx('levelUp');
+      flash(boardEl, 'level-up');
+    } else {
+      sfx('eat');
     }
   } else {
     snake.pop();
@@ -149,6 +232,7 @@ function tick() {
 
 // ---- Estados ----
 function start() {
+  ensureAudio();
   reset();
   state = 'running';
   hideOverlay();
@@ -161,6 +245,7 @@ function togglePause() {
     clearTimeout(timerId);
     showOverlay('Pausado', 'Toque ou pressione Espaço ou P para continuar');
   } else if (state === 'paused') {
+    ensureAudio();
     state = 'running';
     hideOverlay();
     scheduleTick();
@@ -168,6 +253,8 @@ function togglePause() {
 }
 
 function gameOver() {
+  sfx('gameOver');
+  flash(boardEl, 'shake');
   endGame('Fim de jogo');
 }
 
@@ -209,6 +296,12 @@ document.addEventListener('keydown', (event) => {
   }
 
   if (event.code === 'KeyP') togglePause();
+  if (event.code === 'KeyM') toggleMute();
+});
+
+muteBtn.addEventListener('click', () => {
+  toggleMute();
+  muteBtn.blur(); // Evita que o Espaço acione o botão em vez do jogo.
 });
 
 // Pausa automaticamente se a aba perder o foco.
@@ -260,6 +353,19 @@ function updateScoreboard() {
   levelEl.textContent = level;
 }
 
+function updateMuteButton() {
+  muteBtn.textContent = muted ? '🔇' : '🔊';
+  muteBtn.setAttribute('aria-pressed', String(muted));
+  muteBtn.setAttribute('aria-label', muted ? 'Ligar som' : 'Desligar som');
+}
+
+// Reinicia uma animação CSS mesmo que a classe já esteja aplicada.
+function flash(el, className) {
+  el.classList.remove(className);
+  void el.offsetWidth; // força o reflow
+  el.classList.add(className);
+}
+
 function showOverlay(title, text) {
   overlayTitleEl.textContent = title;
   overlayTextEl.textContent = text;
@@ -295,4 +401,5 @@ function draw() {
   snake.forEach((p, i) => drawCell(p, i === 0 ? COLORS.snakeHead : COLORS.snakeBody, 1));
 }
 
+updateMuteButton();
 reset();
