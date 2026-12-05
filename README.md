@@ -7,7 +7,8 @@ Jogo da cobrinha (Snake) clássico feito com **HTML, CSS e JavaScript puros**, q
 - **Paleta de cores claras** em tons pastel.
 - **Recorde salvo** no navegador (`localStorage`), que continua lá depois de fechar a página.
 - **Níveis com mais velocidade:** a cada 5 pontos você sobe de nível e a cobra fica mais rápida.
-- **Pausa** pelo teclado. O jogo também pausa sozinho quando a aba perde o foco.
+- **Pausa** pelo teclado ou por toque. O jogo também pausa sozinho quando a aba perde o foco.
+- **Celular e tablet:** o tabuleiro se ajusta à largura da tela, e dá para jogar deslizando o dedo ou usando as setas na tela.
 - **Controles responsivos:** os comandos entram numa fila, então toques rápidos não se perdem e não dá para virar 180° de uma vez.
 - **Vitória:** se a cobra ocupar o tabuleiro inteiro, você vence.
 
@@ -32,6 +33,17 @@ Depois acesse <http://localhost:8000>.
 | `P` | Pausar / continuar |
 | `Enter` | Começar ou jogar de novo |
 
+Em telas de toque:
+
+| Gesto | Ação |
+| --- | --- |
+| Deslizar no tabuleiro | Mover a cobra |
+| Tocar no tabuleiro | Começar / pausar / continuar |
+| Setas na tela (`▲` `◀` `▶` `▼`) | Mover a cobra |
+| Botão central (`⏯`) | Começar / pausar / continuar |
+
+As setas na tela só aparecem em aparelhos com tela de toque.
+
 ### Pontuação e níveis
 
 - Cada comida vale **1 ponto**.
@@ -42,7 +54,7 @@ Depois acesse <http://localhost:8000>.
 
 ```
 .
-├── index.html   # Placar, canvas 400×400 e overlay de mensagens
+├── index.html   # Placar, canvas 400×400, overlay de mensagens e setas de toque
 ├── style.css    # Tema claro da página
 ├── game.js      # Lógica do jogo (estados, loop, entrada e desenho)
 └── LICENSE
@@ -60,6 +72,7 @@ Os parâmetros ficam em constantes no topo do `game.js`:
 | `BASE_TICK_MS` | `150` | Intervalo entre passos no nível 1 (ms) |
 | `TICK_STEP_MS` | `12` | Redução do intervalo por nível (ms) |
 | `MIN_TICK_MS` | `60` | Intervalo mínimo (velocidade máxima) |
+| `SWIPE_MIN_PX` | `24` | Distância mínima do dedo, em pixels, para contar como deslize |
 
 As cores do tabuleiro, da cobra e da comida ficam no objeto `COLORS`. As cores da página ficam no `style.css`.
 

@@ -8,6 +8,7 @@ const BASE_TICK_MS = 150;        // intervalo no nível 1
 const TICK_STEP_MS = 12;         // redução por nível
 const MIN_TICK_MS = 60;          // limite de velocidade
 const HIGH_SCORE_KEY = 'snakeHighScore';
+const SWIPE_MIN_PX = 24;         // deslocamento mínimo para contar como swipe
 
 const COLORS = {
   grid: '#f1efe8',
@@ -39,6 +40,8 @@ const levelEl = document.getElementById('level');
 const overlayEl = document.getElementById('overlay');
 const overlayTitleEl = document.getElementById('overlay-title');
 const overlayTextEl = document.getElementById('overlay-text');
+const boardEl = document.querySelector('.board');
+const touchControlsEl = document.querySelector('.touch-controls');
 
 // ---- Estado ----
 let snake;
@@ -156,7 +159,7 @@ function togglePause() {
   if (state === 'running') {
     state = 'paused';
     clearTimeout(timerId);
-    showOverlay('Pausado', 'Pressione Espaço ou P para continuar');
+    showOverlay('Pausado', 'Toque ou pressione Espaço ou P para continuar');
   } else if (state === 'paused') {
     state = 'running';
     hideOverlay();
@@ -172,10 +175,16 @@ function endGame(title) {
   state = 'over';
   clearTimeout(timerId);
   saveHighScore();
-  showOverlay(title, `Pontos: ${score}  ·  Recorde: ${highScore}\nPressione Espaço ou Enter para jogar de novo`);
+  showOverlay(title, `Pontos: ${score}  ·  Recorde: ${highScore}\nToque ou pressione Espaço ou Enter para jogar de novo`);
 }
 
 // ---- Entrada ----
+// Ação principal (Espaço ou toque): começa, pausa ou continua.
+function primaryAction() {
+  if (state === 'ready' || state === 'over') start();
+  else togglePause();
+}
+
 function queueDirection(name) {
   const dir = DIRECTIONS[name];
   const last = nextDirections.length ? nextDirections[nextDirections.length - 1] : direction;
@@ -194,8 +203,8 @@ document.addEventListener('keydown', (event) => {
 
   if (event.code === 'Space' || event.code === 'Enter' || event.code === 'NumpadEnter') {
     event.preventDefault();
-    if (state === 'ready' || state === 'over') start();
-    else if (event.code === 'Space') togglePause();
+    if (event.code === 'Space') primaryAction();
+    else if (state === 'ready' || state === 'over') start();
     return;
   }
 
@@ -205,6 +214,43 @@ document.addEventListener('keydown', (event) => {
 // Pausa automaticamente se a aba perder o foco.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && state === 'running') togglePause();
+});
+
+// Toque no tabuleiro: swipe muda a direção, toque simples é a ação principal.
+let swipeStart = null;
+
+boardEl.addEventListener('pointerdown', (event) => {
+  if (!event.isPrimary) return;
+  swipeStart = { x: event.clientX, y: event.clientY };
+  boardEl.setPointerCapture(event.pointerId);
+});
+
+boardEl.addEventListener('pointerup', (event) => {
+  if (!swipeStart || !event.isPrimary) return;
+  const dx = event.clientX - swipeStart.x;
+  const dy = event.clientY - swipeStart.y;
+  swipeStart = null;
+
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_MIN_PX) {
+    primaryAction();
+    return;
+  }
+  if (state !== 'running') return;
+  if (Math.abs(dx) > Math.abs(dy)) queueDirection(dx > 0 ? 'right' : 'left');
+  else queueDirection(dy > 0 ? 'down' : 'up');
+});
+
+boardEl.addEventListener('pointercancel', () => {
+  swipeStart = null;
+});
+
+// Botões na tela (só aparecem em telas de toque).
+touchControlsEl.addEventListener('pointerdown', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  event.preventDefault();
+  if (button.dataset.action === 'pause') primaryAction();
+  else if (state === 'running') queueDirection(button.dataset.dir);
 });
 
 // ---- Desenho ----

@@ -20,13 +20,24 @@
       <canvas id="canvas" width="400" height="400" aria-label="Tabuleiro do jogo"></canvas>
       <div id="overlay" class="overlay">
         <p id="overlay-title" class="overlay-title">Jogo da Cobrinha</p>
-        <p id="overlay-text" class="overlay-text">Pressione Espaço para começar</p>
+        <p id="overlay-text" class="overlay-text">Toque ou pressione Espaço para começar</p>
       </div>
     </div>
 
-    <p class="help">
+    <div class="touch-controls" aria-label="Controles de toque">
+      <button type="button" class="pad-up" data-dir="up" tabindex="-1" aria-label="Para cima">▲</button>
+      <button type="button" class="pad-left" data-dir="left" tabindex="-1" aria-label="Para a esquerda">◀</button>
+      <button type="button" class="pad-pause" data-action="pause" tabindex="-1" aria-label="Começar ou pausar">⏯</button>
+      <button type="button" class="pad-right" data-dir="right" tabindex="-1" aria-label="Para a direita">▶</button>
+      <button type="button" class="pad-down" data-dir="down" tabindex="-1" aria-label="Para baixo">▼</button>
+    </div>
+
+    <p class="help help-keys">
       <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> ou <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> para mover ·
       <kbd>Espaço</kbd> ou <kbd>P</kbd> para pausar
+    </p>
+    <p class="help help-touch">
+      Deslize no tabuleiro ou use as setas na tela · toque no tabuleiro para pausar
     </p>
   </main>
 
